@@ -8,8 +8,26 @@ scheduling ecosystem to enforce SALT's unique tracking and lunar limits.
 import astropy.units as u
 import numpy as np
 from astroplan import Constraint, moon_illumination
+from astroplan.target import get_skycoord
+from astropy.coordinates import SkyCoord
 
 from saltshaker.model import get_model
+
+
+def _as_constraint_targets(targets):
+    """
+    Returns targets shaped for broadcasting against ``times``.
+
+    When called through ``Constraint.__call__`` (``is_observable``, schedulers,
+    ``is_event_observable`` ...) astroplan already passes a `SkyCoord` shaped to
+    broadcast against the times: ``(n_targets, 1)`` when gridding, or matching
+    the times element-wise otherwise. That is returned unchanged. A list of
+    targets (direct calls to ``compute_constraint``) is gridded to
+    ``(n_targets, 1)`` so the result is ``(n_targets, n_times)``.
+    """
+    if isinstance(targets, SkyCoord):
+        return targets
+    return get_skycoord(targets)[:, np.newaxis]
 
 
 class SaltTrackLengthConstraint(Constraint):
@@ -43,34 +61,16 @@ class SaltTrackLengthConstraint(Constraint):
         
         This implementation is fully vectorized for maximum performance.
         """
-        if times.isscalar:
-            times_arr = times[None]
-        else:
-            times_arr = times
-            
-        # 1. Calculate LST for all times (Astroplan does this efficiently)
-        lst = observer.local_sidereal_time(times_arr)
-        
-        # 2. Initialize result array (n_targets x n_times)
-        constraint_result = np.zeros((len(targets), len(times_arr)), dtype=bool)
-        
-        for i, target in enumerate(targets):
-            declination = target.dec.to(u.deg).value
-            ra = target.ra
+        targets = _as_constraint_targets(targets)
+        lst = observer.local_sidereal_time(times)
 
-            # 3. Calculate all hour angles at once (Vectorized)
-            ha = (lst - ra).to(u.hourangle).value
-            
-            # 4. Normalize HAs to [-12, 12) range (Vectorized)
-            ha = (ha + 12) % 24 - 12
-            
-            # 5. Get all track lengths at once (Vectorized call to optimized model)
-            track_lens = self.tracking_model.track_length(declination, ha) * u.second
-            
-            # 6. Apply constraint (Vectorized)
-            constraint_result[i] = track_lens >= self.min_track_length
-                
-        return constraint_result
+        # Hour angles broadcast over times and targets, normalised to [-12, 12)
+        ha = (lst - targets.ra).to_value(u.hourangle)
+        ha = (ha + 12) % 24 - 12
+        dec = np.broadcast_to(targets.dec.deg, np.shape(ha))
+
+        track_lens = self.tracking_model.track_length(dec, ha)
+        return np.asarray(track_lens) >= self.min_track_length.to_value(u.second)
 
 class SaltMoonConstraint(Constraint):
     """
@@ -99,20 +99,13 @@ class SaltMoonConstraint(Constraint):
         """
         Evaluates the constraint for a set of times and targets.
         """
-        if times.isscalar:
-            times_arr = times[None]
-        else:
-            times_arr = times
+        targets = _as_constraint_targets(targets)
 
-        illum = moon_illumination(times_arr)
-        illum_ok = illum <= self.max_illumination
-        
-        moon_altaz = observer.moon_altaz(times_arr)
-        moon_down = moon_altaz.alt <= 0 * u.deg
-        
-        # The constraint is satisfied if:
-        # (Moon illumination <= max) OR (Moon is below horizon)
-        satisfied_global = np.logical_or(illum_ok, moon_down)
-        
-        # Expand to (n_targets x n_times)
-        return np.tile(satisfied_global, (len(targets), 1))
+        illum_ok = moon_illumination(times) <= self.max_illumination
+        moon_down = observer.moon_altaz(times).alt <= 0 * u.deg
+
+        # Satisfied if (Moon illumination <= max) OR (Moon is below horizon).
+        # This does not depend on the target, so broadcast it over the targets.
+        satisfied = np.logical_or(illum_ok, moon_down)
+        shape = np.broadcast_shapes(np.shape(satisfied), targets.shape)
+        return np.broadcast_to(satisfied, shape)

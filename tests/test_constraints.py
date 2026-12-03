@@ -61,3 +61,30 @@ def test_constraints_array_times_and_targets(sirius):
                        SaltMoonConstraint(max_illumination=0.5)):
         res = constraint.compute_constraint(times, observer, targets)
         assert res.shape == (2, len(times))
+
+
+def test_constraints_follow_astroplan_broadcasting(sirius):
+    """Constraints work through ``Constraint.__call__`` with and without gridding.
+
+    astroplan's schedulers and ``is_event_observable`` call constraints with a
+    scalar target (or element-wise targets) and ``grid_times_targets=False``.
+    """
+    observer = get_salt_observer()
+    other = SkyCoord(ra=10 * u.deg, dec=-40 * u.deg)
+    targets = [sirius, other]
+    times = Time('2026-01-15 12:00:00') + np.arange(0, 24, 2) * u.hour
+    for constraint in (SaltTrackLengthConstraint(min_track_length=600 * u.second),
+                       SaltMoonConstraint(max_illumination=0.5)):
+        grid = constraint(observer, targets, times=times, grid_times_targets=True)
+        assert grid.shape == (2, len(times))
+        assert np.array_equal(grid, constraint.compute_constraint(times, observer, targets))
+
+        # Scalar target, array of times (scheduler / is_event_observable usage)
+        single = constraint(observer, sirius, times=times)
+        assert single.shape == (len(times),)
+        assert np.array_equal(single, grid[0])
+
+        # Element-wise targets and times
+        paired = constraint(observer, targets, times=times[:2])
+        assert paired.shape == (2,)
+        assert paired[0] == grid[0, 0] and paired[1] == grid[1, 1]
