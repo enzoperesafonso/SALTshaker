@@ -1,6 +1,6 @@
 [project]
 name = "saltishaker"
-version = "1.0.0"
+version = "1.1.0"
 description = "A python package for planning astronomical observations with the Southern African Large Telescope."
 authors = [
     {name = "Enzo Peres Afonso", email = "enzo.p.afonso@gmail.com"}
