@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, development ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, development ]
 
 jobs:
   test:
@@ -13,25 +13,25 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
         with:
-          python-version: '3.12'
+          enable-cache: true
 
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          virtualenvs-create: true
-          virtualenvs-in-project: true
+      - name: Set up Python
+        run: uv python install
 
       - name: Install project
-        run: poetry install --no-interaction --extras "plot docs"
+        run: uv sync --locked --extra plot --extra docs
 
       - name: Run Ruff (Linting)
-        run: poetry run ruff check .
+        run: uv run ruff check .
 
       - name: Run Tests (Pytest)
-        run: poetry run pytest
+        run: uv run pytest
 
       - name: Build docs
-        run: poetry run sphinx-build -b html docs docs/_build/html
+        run: uv run sphinx-build -b html docs docs/_build/html
+
+      - name: Build distributions
+        run: uv build

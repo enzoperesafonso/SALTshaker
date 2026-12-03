@@ -27,11 +27,10 @@ class SaltTrackingModel:
     Attributes:
         declinations (np.ndarray): A sorted array of declinations (degrees) 
             available in the empirical data file.
-        UT_TO_ST_FACTOR (float): The conversion factor from Universal Time 
-            to Sidereal Time (approx 1.0027379).
     """
-    
+
     _instance = None
+    #: Conversion factor from Universal Time to Sidereal Time.
     UT_TO_ST_FACTOR = 1.00273790935
     
     def __new__(cls):

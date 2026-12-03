@@ -223,8 +223,9 @@ def visibility_table(targets, obs_date, names=None, observer=None, night_only=Fa
         night_only (bool): Clip windows to astronomical night.
 
     Returns:
-        astropy.table.Table: Columns ``name, ra, dec, start_utc, end_utc, 
-            duration``. Targets with no windows contribute no rows.
+        astropy.table.Table: Columns
+            ``name, ra, dec, start_utc, end_utc, duration``. Targets with no
+            windows contribute no rows.
     """
     from astropy.table import Table
 

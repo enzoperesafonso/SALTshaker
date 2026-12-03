@@ -1,34 +1,34 @@
 [project]
 name = "saltishaker"
 version = "1.0.0"
-description = "A python package for planning astronomical observations with the South African Large Telescope."
+description = "A python package for planning astronomical observations with the Southern African Large Telescope."
 authors = [
     {name = "Enzo Peres Afonso", email = "enzo.p.afonso@gmail.com"}
 ]
 readme = "README.md"
 requires-python = ">=3.12"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["astronomy", "SALT", "telescope", "observing", "planning"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Astronomy",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
     "astropy>=6.1.1",
     "numpy>=1.26.4",
-    "astroplan (>=0.10.1,<0.11.0)"
+    "astroplan>=0.10.1,<0.11.0",
 ]
 
 [project.optional-dependencies]
 plot = [
-    "matplotlib (>=3.10.8,<4.0.0)",
+    "matplotlib>=3.10.8,<4.0.0",
 ]
 examples = [
-    "matplotlib (>=3.10.8,<4.0.0)",
-    "pandas (>=2.3.3,<3.0.0)",
+    "matplotlib>=3.10.8,<4.0.0",
+    "pandas>=2.3.3,<3.0.0",
 ]
 docs = [
     "sphinx",
@@ -47,13 +47,15 @@ Homepage = "https://saltishaker.readthedocs.io/"
 Repository = "https://github.com/enzoperesafonso/saltshaker"
 Documentation = "https://saltishaker.readthedocs.io/"
 
-[tool.poetry]
-packages = [{include = "saltshaker", from = "src"}]
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "ruff>=0.14.10",
+]
 
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^9.0.3"
-ruff = "^0.14.10"
+[tool.uv.build-backend]
+# The PyPI distribution is "saltishaker" but the import package is "saltshaker".
+module-name = "saltshaker"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -63,5 +65,5 @@ testpaths = ["tests"]
 line-length = 110
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13.5,<0.14"]
+build-backend = "uv_build"
