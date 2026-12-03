@@ -4,9 +4,9 @@ authors:
 - family-names: "Peres Afonso"
   given-names: "Enzo"
 title: "saltshaker: A community Python package for visibility and observation planning with the Southern African Large Telescope"
-version: 1.0.0
+version: 1.1.0
 doi: 10.5281/zenodo.19878634
-date-released: 2026-04-29
+date-released: 2026-12-03
 url: "https://github.com/enzoperesafonso/saltshaker"
 repository-code: "https://github.com/enzoperesafonso/saltshaker"
 keywords:
